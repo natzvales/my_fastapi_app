@@ -3,11 +3,12 @@ from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from auth import schemas, utils, oauth2, models as auth_models
 from startups.config import settings
-from fastapi import HTTPException
+from startups.database import get_db
+from fastapi import HTTPException, Depends
 import asyncio
 
 
-async def register_user(user_data: schemas.RegisterUser, db: Session):
+async def register_user(user_data: schemas.RegisterUser, db: Session = Depends(get_db)):
     """Register a new user with email and password (async wrapper)."""
     def _register():
         user = db.query(auth_models.User).filter(auth_models.User.email == user_data.email).first()
@@ -24,7 +25,7 @@ async def register_user(user_data: schemas.RegisterUser, db: Session):
     return await asyncio.to_thread(_register)
 
 
-async def login_user(credentials: schemas.LoginUser, db: Session):
+async def login_user(credentials: schemas.LoginUser, db: Session = Depends(get_db)):
     """Authenticate user and return tokens (async wrapper)."""
     def _login():
         user = db.query(auth_models.User).filter(auth_models.User.email == credentials.email).first()
@@ -38,6 +39,16 @@ async def login_user(credentials: schemas.LoginUser, db: Session):
 
     return await asyncio.to_thread(_login)
 
+async def get_current_user(payload: dict):
+    """Retrieve current user details from token payload."""
+    user_id = payload.get("sub")
+    def _get_user():
+        user = db.query(auth_models.User).filter(auth_models.User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
+
+    return await asyncio.to_thread(_get_user)
 
 async def refresh_access_token(refresh_token: str):
     """Generate new access token using refresh token."""
@@ -52,7 +63,7 @@ async def refresh_access_token(refresh_token: str):
 
     return {"access_token": access, "refresh_token": new_refresh}
 
-async def initiate_password_reset(email_request: schemas.ForgotPasswordRequest, db: Session):
+async def initiate_password_reset(email_request: schemas.ForgotPasswordRequest, db: Session = Depends(get_db)):
     """Initiate password reset process by generating and storing a reset token."""
     def _initiate():
         user = db.query(auth_models.User).filter(auth_models.User.email == email_request.email).first()
@@ -78,7 +89,7 @@ async def verify_reset_token(token: str, db: Session):
     is_valid = await asyncio.to_thread(_verify, token, db)
     return {"valid": is_valid}
 
-async def reset_password(request: schemas.ResetPasswordRequest, db: Session):
+async def reset_password(request: schemas.ResetPasswordRequest, db: Session = Depends(get_db)):
     """Reset user's password using a valid reset token."""
     def _reset():
         reset_entry = _verify(request.token, db)
