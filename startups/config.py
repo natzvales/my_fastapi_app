@@ -9,9 +9,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int
     REFRESH_TOKEN_EXPIRE_DAYS: int
     EMAIL_FROM: str
-    UPLOAD_DIR: str
+    INPUT_DIR: str
     RESULT_DIR: str
-
+    OUTPUT_DIR: str
+    
     class Config:
         env_file = ".env"
 

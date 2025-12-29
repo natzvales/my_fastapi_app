@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 from fastapi.security.http import HTTPAuthorizationCredentials
 from startups.config import settings
 
@@ -37,16 +37,16 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-# async def get_current_user(payload: dict = Depends(verify_token)):
-#     """Dependency to get the current user from the token payload"""
-#     user_id = payload.get("sub")
-#     if user_id is None:
-#         raise HTTPException(
-#             status_code=status.HTTP_401_UNAUTHORIZED,
-#             detail="Invalid token payload",
-#             headers={"WWW-Authenticate": "Bearer"},
-#         )
-#     return {"user_id": user_id, "role": payload.get("role")}
+# async def get_current_user():
+#     # """Dependency to get the current user from the token payload"""
+#     # user_id = payload.get("sub")
+#     # if user_id is None:
+#     #     raise HTTPException(
+#     #         status_code=status.HTTP_401_UNAUTHORIZED,
+#     #         detail="Invalid token payload",
+#     #         headers={"WWW-Authenticate": "Bearer"},
+#     #     )
+#     # return {"user_id": user_id, "role": payload.get("role")}
 
 
 def require_admin(payload: dict = Depends(verify_token)):

@@ -37,12 +37,12 @@ async def create_routing_job(file: UploadFile = File(...), db: Session = Depends
     
     # 2. Path Setup
     original_filename = Path(file.filename).name
-    upload_dir = Path(settings.UPLOAD_DIR)
+    upload_dir = Path(settings.INPUT_DIR)
     job_id = uuid.uuid4()
     # file_path = f"{job_id}{extension}"
     # file_path = original_filename
     unique_filename = f"{job_id}_{file.filename}"
-    file_path = upload_dir / unique_filename
+    file_path = upload_dir / original_filename
     
     # Ensure upload directory exists
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -58,9 +58,7 @@ async def create_routing_job(file: UploadFile = File(...), db: Session = Depends
     try:
         new_job = Job(
             id=job_id,
-            file=original_filename,
-            file_path=str(file_path),
-            status="PENDING"
+            input_file_path=original_filename
         )
         
         db.add(new_job)
@@ -75,9 +73,9 @@ async def create_routing_job(file: UploadFile = File(...), db: Session = Depends
     
     return {
         "id": new_job.id,
-        "status": new_job.status,
+        "status": "PENDING",
         "created_at": new_job.created_at,
-        "file": new_job.file_path,
+        "file": new_job.input_file_path,
         "detail": "File saved and job record created."
     }
 
